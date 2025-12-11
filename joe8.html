@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate College Dashboard</title>
+
+<style>
+:root {
+ --primary:#3266cc;
+ --bg:#f4f6fc;
+ --white:#fff;
+ --text:#111;
+ --shadow:rgba(0,0,0,0.1);
+}
+body.dark {
+ --primary:#224a99;
+ --bg:#1a1b20;
+ --white:#2a2c32;
+ --text:#ddd;
+}
+body {
+ margin:0; background:var(--bg); color:var(--text);
+ font-family:Arial; transition:0.3s;
+}
+h2 { margin-top:0; color:var(--primary); }
+#loginPage { width:350px; margin:120px auto; padding:25px; background:var(--white); box-shadow:0 4px 10px var(--shadow); border-radius:10px; text-align:center;}
+#loginPage input, #loginPage select { width:100%; padding:12px; margin:10px 0;}
+#loginPage button { width:100%; padding:12px; background:var(--primary); color:white; border:none; cursor:pointer; border-radius:6px;}
+#dashboard { display:none; }
+.sidebar { width:240px; background:var(--primary); color:white; position:fixed; top:0; left:0; height:100vh; padding:20px; overflow-y:auto;}
+.sidebar nav a { display:block; color:white; padding:10px; text-decoration:none; margin:5px 0; border-radius:6px;}
+.sidebar nav a:hover { background:rgba(255,255,255,0.2);}
+.logout-btn { width:100%; padding:10px; margin-top:20px; background:#ff4444; border:none; color:white;}
+.topbar { margin-left:240px; padding:15px; background:var(--white); box-shadow:0 2px 6px var(--shadow); display:flex; justify-content:space-between; align-items:center;}
+.menu-btn { display:none; }
+.content { margin-left:260px; padding:20px; }
+.section { background:var(--white); padding:20px; margin-bottom:20px; border-radius:12px; box-shadow:0 2px 6px var(--shadow);}
+.table-container { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; }
+th,td { border:1px solid #ccc; padding:10px; }
+th { background:#e6ebff; }
+.search-box { width:100%; padding:12px; margin-bottom:10px;}
+.assignment-form input, .assignment-form select, .quiz-form input, .quiz-form select { padding:10px; margin:5px;}
+.assignment-form button, .quiz-form button { padding:10px 16px; background:var(--primary); border:none; color:white; cursor:pointer;}
+.add-btn { margin:10px 0; padding:10px 16px; background:#28a745; color:white; border:none; cursor:pointer; border-radius:6px;}
+#notifPanel { position:fixed; right:-300px; top:80px; width:260px; background:var(--white); padding:20px; border-radius:10px; box-shadow:0 4px 10px var(--shadow); transition:0.3s;}
+#notifPanel.show { right:20px; }
+#profileModal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:none; justify-content:center; align-items:center;}
+.profile-box { width:350px; background:var(--white); padding:20px; border-radius:10px;}
+@media(max-width:700px){ .sidebar{ left:-260px; transition:0.3s; } .sidebar.show{ left:0; } .topbar{ margin-left:0; } .content{ margin-left:0; } .menu-btn{ display:block; }}
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage">
+    <h1>College Dashboard</h1>
+    <p>Login</p>
+    <input id="user" placeholder="Username">
+    <input id="pass" type="password" placeholder="Password">
+    <select id="role">
+        <option>Student</option>
+        <option>Teacher</option>
+        <option>Admin</option>
+    </select>
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+<div class="sidebar" id="sidebar">
+    <h2>Menu</h2>
+    <nav>
+        <a href="#ann">Announcements</a>
+        <a href="#schedule">Schedule</a>
+        <a href="#assignments">Assignments</a>
+        <a href="#quizzes">Quizzes</a>
+        <a href="#students">Students</a>
+        <a href="#attendance">Attendance</a>
+        <a href="#messages">Messages</a>
+        <a href="#chartSection">Charts</a>
+        <a href="#resources">Resources</a>
+        <a href="#" onclick="openProfile()">My Profile</a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<header class="topbar">
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    <h2>College Dashboard</h2>
+    <div>
+        <button onclick="toggleNotif()">🔔</button>
+        <button onclick="toggleDark()">🌙</button>
+    </div>
+</header>
+
+<div class="content">
+
+<!-- NOTIFICATIONS -->
+<div id="notifPanel">
+    <h3>Notifications</h3>
+    <ul>
+        <li>New message from teacher.</li>
+        <li>Assignment deadline soon.</li>
+        <li>Library updated resources.</li>
+    </ul>
+</div>
+
+<!-- PROFILE MODAL -->
+<div id="profileModal">
+    <div class="profile-box">
+        <h3>Edit Profile</h3>
+        <input id="pName" placeholder="Name">
+        <input id="pEmail" placeholder="Email">
+        <button onclick="saveProfile()">Save</button>
+        <button onclick="closeProfile()">Close</button>
+    </div>
+</div>
+
+<!-- ANNOUNCEMENTS -->
+<section id="ann" class="section">
+<h2>📢 Announcements</h2>
+<ul>
+ <li>Midterms begin March 15.</li>
+ <li>Library open until 8pm.</li>
+ <li>Project proposals due next week.</li>
+</ul>
+</section>
+
+<!-- SCHEDULE -->
+<section id="schedule" class="section">
+<h2>📅 Class Schedule</h2>
+<input class="search-box" onkeyup="search('scheduleTable',this.value)" placeholder="Search...">
+<button class="add-btn" onclick="addScheduleRow()">Add Schedule</button>
+<div class="table-container">
+<table id="scheduleTable">
+ <tr><th>Day</th><th>Subject</th><th>Time</th><th>Room</th><th>Actions</th></tr>
+ <tr><td>Mon</td><td>CS</td><td>9 AM</td><td>204</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+ <tr><td>Wed</td><td>Math</td><td>10:45</td><td>105</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+ <tr><td>Fri</td><td>Physics</td><td>1 PM</td><td>310</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+</table>
+</div>
+</section>
+
+<!-- ASSIGNMENTS -->
+<section id="assignments" class="section">
+<h2>📝 Assignments</h2>
+<div class="assignment-form">
+    <input id="aSub" placeholder="Subject">
+    <input id="aTask" placeholder="Task">
+    <input id="aDate" type="date">
+    <select id="aStatus">
+        <option>Not Started</option>
+        <option>In Progress</option>
+        <option>Completed</option>
+    </select>
+    <button onclick="addAssignment()">Add</button>
+</div>
+<div class="table-container">
+<table id="assignTable">
+ <tr><th>Subject</th><th>Task</th><th>Due</th><th>Status</th><th>Actions</th></tr>
+</table>
+</div>
+</section>
+
+<!-- QUIZZES -->
+<section id="quizzes" class="section">
+<h2>📝 Quizzes</h2>
+<div class="quiz-form">
+    <input id="qSub" placeholder="Subject">
+    <input id="qTitle" placeholder="Quiz Title">
+    <input id="qDate" type="date">
+    <input type="file" id="qFile">
+    <button onclick="addQuiz()">Add Quiz</button>
+</div>
+<div class="table-container">
+<table id="quizTable">
+<tr><th>Subject</th><th>Quiz Title</th><th>Date</th><th>File</th><th>Actions</th></tr>
+</table>
+</div>
+</section>
+
+<!-- STUDENTS -->
+<section id="students" class="section">
+<h2>🎓 Students</h2>
+<input class="search-box" placeholder="Search..." onkeyup="search('stuTable',this.value)">
+<button class="add-btn" onclick="addStudentRow()">Add Student</button>
+<div class="table-container">
+<table id="stuTable">
+<tr><th>ID</th><th>Name</th><th>Program</th><th>GPA</th><th>Actions</th></tr>
+<tr><td>101</td><td>Ashley</td><td>CS</td><td>3.8</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+<tr><td>102</td><td>John</td><td>Math</td><td>3.5</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+<tr><td>103</td><td>Sophia</td><td>Physics</td><td>3.9</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+</table>
+</div>
+</section>
+
+<!-- ATTENDANCE -->
+<section id="attendance" class="section">
+<h2>🧮 Attendance Tracker</h2>
+<button class="add-btn" onclick="addAttendanceRow()">Add Attendance</button>
+<table id="attTable">
+ <tr><th>Name</th><th>Present</th><th>Absent</th><th>Actions</th></tr>
+ <tr><td>Ashley</td><td>20</td><td>2</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+ <tr><td>John</td><td>18</td><td>4</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+ <tr><td>Sophia</td><td>22</td><td>0</td><td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td></tr>
+</table>
+</section>
+
+<!-- MESSAGES -->
+<section id="messages" class="section">
+<h2>💬 Messages</h2>
+<textarea id="msgBox" style="width:100%;height:100px;" placeholder="Write message..."></textarea>
+<button onclick="sendMsg()">Send</button>
+<div id="msgList"></div>
+</section>
+
+<!-- CHART -->
+<section id="chartSection" class="section">
+<h2>📊 Performance Chart</h2>
+<canvas id="chartCanvas"></canvas>
+</section>
+
+<!-- RESOURCES -->
+<section id="resources" class="section">
+<h2>📚 Resources</h2>
+<ul>
+ <li><a href="#">Course Syllabus</a></li>
+ <li><a href="#">Library</a></li>
+ <li><a href="#">Study Materials</a></li>
+</ul>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+/* LOGIN */
+function login(){
+ let u=document.getElementById("user").value;
+ let p=document.getElementById("pass").value;
+ if(u==="admin" && p==="123"){
+  document.getElementById("loginPage").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+ }
+}
+
+/* DARK MODE */
+function toggleDark(){ document.body.classList.toggle("dark"); }
+
+/* NOTIFICATIONS */
+function toggleNotif(){ document.getElementById("notifPanel").classList.toggle("show"); }
+
+/* SIDEBAR MOBILE */
+function toggleMenu(){ document.getElementById("sidebar").classList.toggle("show"); }
+
+/* SEARCH */
+function search(table,text){
+ text=text.toLowerCase();
+ document.querySelectorAll(`#${table} tr`).forEach((row,i)=>{
+  if(i===0) return;
+  row.style.display=row.innerText.toLowerCase().includes(text)?"":"none";
+ });
+}
+
+/* ASSIGNMENTS */
+function addAssignment(){
+ let s=document.getElementById("aSub").value;
+ let t=document.getElementById("aTask").value;
+ let d=document.getElementById("aDate").value;
+ let st=document.getElementById("aStatus").value;
+ let table=document.getElementById("assignTable");
+ let row=table.insertRow();
+ row.innerHTML=`<td>${s}</td><td>${t}</td><td>${d}</td><td>${st}</td>
+ <td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td>`;
+}
+
+/* QUIZZES */
+function addQuiz(){
+ let sub = document.getElementById("qSub").value;
+ let title = document.getElementById("qTitle").value;
+ let date = document.getElementById("qDate").value;
+ let fileInput = document.getElementById("qFile");
+ let file = fileInput.files[0];
+ if(!sub || !title || !date) return alert("Please fill all fields!");
+ if(!file) return alert("Please select a file!");
+ let fileURL = URL.createObjectURL(file);
+ let fileLink = `<a href="${fileURL}" download="${file.name}">${file.name}</a>`;
+ let table = document.getElementById("quizTable");
+ let row = table.insertRow();
+ row.innerHTML = `<td>${sub}</td><td>${title}</td><td>${date}</td><td>${fileLink}</td>
+ <td><button onclick="editRow(this)">Edit</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td>`;
+ document.getElementById("qSub").value="";
+ document.getElementById("qTitle").value="";
+ document.getElementById("qDate").value="";
+ fileInput.value="";
+}
+
+/* MESSAGES */
+function sendMsg(){
+ let msg=document.getElementById("msgBox").value;
+ if(msg.trim()==="") return;
+ let box=document.createElement("p");
+ box.innerHTML="📨 "+msg;
+ document.getElementById("msgList").appendChild(box);
+ document.getElementById("msgBox").value="";
+}
+
+/* PROFILE */
+function openProfile(){ document.getElementById("profileModal").style.display="flex"; }
+function closeProfile(){ document.getElementById("profileModal").style.display="none"; }
+function saveProfile(){ alert("Profile saved!"); closeProfile(); }
+
+/* CHART */
+new Chart(document.getElementById("chartCanvas"),{
+ type:"bar",
+ data:{labels:["CS","Math","Physics"],
+ datasets:[{label:"Grades",data:[85,78,92],
+ backgroundColor:["#3266cc","#5588ff","#99bbff"]}]}
+});
+
+/* LOGOUT */
+function logout(){ location.reload(); }
+
+/* EDIT ROW */
+function editRow(btn){
+ let row=btn.parentElement.parentElement;
+ for(let i=0;i<row.cells.length-1;i++){
+  let val=row.cells[i].innerText;
+  row.cells[i].innerHTML=`<input value="${val}">`;
+ }
+ btn.innerText="Save";
+ btn.onclick=function(){
+  for(let i=0;i<row.cells.length-1;i++){
+   let val=row.cells[i].children[0].value;
+   row.cells[i].innerText=val;
+  }
+  btn.innerText="Edit";
+  btn.onclick=function(){editRow(btn);};
+ }
+}
+
+/* ADD STUDENT */
+function addStudentRow(){
+ let table=document.getElementById("stuTable");
+ let row=table.insertRow();
+ row.innerHTML=`<td><input placeholder="ID"></td>
+ <td><input placeholder="Name"></td>
+ <td><input placeholder="Program"></td>
+ <td><input placeholder="GPA"></td>
+ <td><button onclick="editRow(this)">Save</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td>`;
+}
+
+/* ADD SCHEDULE */
+function addScheduleRow(){
+ let table=document.getElementById("scheduleTable");
+ let row=table.insertRow();
+ row.innerHTML=`<td><input placeholder="Day"></td>
+ <td><input placeholder="Subject"></td>
+ <td><input placeholder="Time"></td>
+ <td><input placeholder="Room"></td>
+ <td><button onclick="editRow(this)">Save</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td>`;
+}
+
+/* ADD ATTENDANCE */
+function addAttendanceRow(){
+ let table=document.getElementById("attTable");
+ let row=table.insertRow();
+ row.innerHTML=`<td><input placeholder="Name"></td>
+ <td><input placeholder="Present"></td>
+ <td><input placeholder="Absent"></td>
+ <td><button onclick="editRow(this)">Save</button><button onclick="this.parentElement.parentElement.remove()">❌</button></td>`;
+}
+</script>
+</body>
+</html>
